@@ -1,0 +1,742 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CSS Layout Wars - Flex vs Grid (10 Niveles)</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;700&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    
+    <style>
+        :root {
+            --bg-base: #0f172a;
+            --bg-panel: #1e293b;
+            --primary: #FFC820; 
+            --flex-color: #38bdf8;
+            --grid-color: #f472b6;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --success: #22c55e;
+            --error: #ef4444;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Inter', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-base);
+            color: var(--text-main);
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* Header */
+        header {
+            background-color: var(--bg-panel);
+            padding: 15px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid rgba(255, 200, 32, 0.2);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+            z-index: 10;
+        }
+
+        .brand h1 {
+            font-size: 1.5rem;
+            color: var(--primary);
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .stats {
+            display: flex;
+            gap: 20px;
+            font-size: 1.2rem;
+            font-weight: 600;
+        }
+
+        .stats span { color: var(--primary); }
+
+        /* Main Arena */
+        .arena {
+            display: flex;
+            flex: 1;
+            padding: 20px;
+            gap: 20px;
+            height: calc(100vh - 70px);
+        }
+
+        /* Left Panel - Visuals */
+        .visual-panel {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .board {
+            flex: 1;
+            background-color: var(--bg-panel);
+            border-radius: 12px;
+            padding: 20px;
+            border: 1px solid rgba(255,255,255,0.1);
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+
+        .board-title {
+            font-size: 1rem;
+            color: var(--text-muted);
+            margin-bottom: 15px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .target-layout, .sandbox-layout {
+            flex: 1;
+            background-color: #020617;
+            border-radius: 8px;
+            padding: 10px;
+            border: 2px dashed rgba(255,255,255,0.2);
+            overflow: hidden;
+        }
+
+        /* Right Panel - Controls */
+        .control-panel {
+            width: 450px;
+            background-color: var(--bg-panel);
+            border-radius: 12px;
+            padding: 30px;
+            border: 1px solid rgba(255,255,255,0.1);
+            display: flex;
+            flex-direction: column;
+            box-shadow: -5px 0 20px rgba(0,0,0,0.2);
+            overflow-y: auto;
+        }
+
+        .level-info h2 {
+            font-size: 1.8rem;
+            color: var(--primary);
+            margin-bottom: 10px;
+        }
+
+        .level-info p {
+            color: var(--text-muted);
+            margin-bottom: 25px;
+            line-height: 1.5;
+            font-size: 0.95rem;
+        }
+
+        .step-title {
+            font-size: 1.1rem;
+            margin-bottom: 15px;
+            color: var(--text-main);
+            font-weight: 600;
+        }
+
+        /* Paradigm Selection */
+        .paradigm-selector {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        .btn-paradigm {
+            background-color: transparent;
+            border: 2px solid rgba(255,255,255,0.2);
+            color: var(--text-main);
+            padding: 15px;
+            border-radius: 8px;
+            font-size: 1.2rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .btn-paradigm i { font-size: 2rem; }
+        
+        .btn-paradigm.flex:hover, .btn-paradigm.flex.selected {
+            border-color: var(--flex-color);
+            background-color: rgba(56, 189, 248, 0.1);
+            color: var(--flex-color);
+        }
+
+        .btn-paradigm.grid:hover, .btn-paradigm.grid.selected {
+            border-color: var(--grid-color);
+            background-color: rgba(244, 114, 182, 0.1);
+            color: var(--grid-color);
+        }
+
+        /* Options */
+        .options-container {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s;
+        }
+
+        .options-container.visible {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .btn-option {
+            background-color: #020617;
+            border: 1px solid rgba(255,255,255,0.1);
+            color: var(--primary);
+            font-family: 'Fira Code', monospace;
+            padding: 12px 15px;
+            border-radius: 8px;
+            text-align: left;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-option:hover {
+            border-color: var(--primary);
+            background-color: rgba(255, 200, 32, 0.05);
+            transform: translateX(5px);
+        }
+
+        .btn-option.selected {
+            border-color: var(--primary);
+            background-color: rgba(255, 200, 32, 0.2);
+            transform: translateX(5px);
+            box-shadow: 0 0 10px rgba(255, 200, 32, 0.3);
+        }
+
+        .btn-validate {
+            background-color: var(--primary);
+            color: #000;
+            border: none;
+            padding: 15px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            border-radius: 8px;
+            cursor: pointer;
+            margin-top: 15px;
+            transition: all 0.2s;
+            text-transform: uppercase;
+            text-align: center;
+            width: 100%;
+        }
+
+        .btn-validate:disabled {
+            background-color: rgba(255, 255, 255, 0.1);
+            color: var(--text-muted);
+            cursor: not-allowed;
+        }
+
+        .btn-validate:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(255, 200, 32, 0.3);
+        }
+
+        /* Item Styles */
+        .item {
+            background-color: rgba(255,255,255,0.1);
+            color: white;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-weight: bold;
+            border-radius: 6px;
+            border: 1px solid rgba(255,255,255,0.2);
+            transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+            text-align: center;
+        }
+
+        /* Message Box Overlay */
+        #message-box {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.8);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s;
+        }
+
+        .message-content {
+            background: var(--bg-panel);
+            padding: 40px;
+            border-radius: 16px;
+            text-align: center;
+            max-width: 450px;
+            border: 2px solid var(--primary);
+            transform: scale(0.9);
+            transition: transform 0.3s;
+        }
+
+        #message-box.visible { opacity: 1; pointer-events: auto; }
+        #message-box.visible .message-content { transform: scale(1); }
+        
+        .message-content i { font-size: 4rem; margin-bottom: 20px; }
+        .message-content h3 { font-size: 2rem; margin-bottom: 10px; }
+        .message-content p { color: var(--text-muted); margin-bottom: 25px; line-height: 1.5;}
+        
+        .btn-next {
+            background-color: var(--primary);
+            color: #000;
+            border: none;
+            padding: 12px 30px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+        .btn-next:hover { transform: scale(1.05); }
+
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="brand">
+            <h1><i class="fa-solid fa-gamepad"></i> CSS Layout Wars</h1>
+        </div>
+        <div class="stats">
+            <div>Nivel: <span id="current-level">1/10</span></div>
+            <div>Puntuación: <span id="score">0</span></div>
+        </div>
+    </header>
+
+    <div class="arena">
+        <div class="visual-panel">
+            <div class="board">
+                <div class="board-title">
+                    <span><i class="fa-solid fa-bullseye" style="color:var(--primary)"></i> Objetivo Visual</span>
+                </div>
+                <div id="target-layout" class="target-layout"></div>
+            </div>
+            
+            <div class="board">
+                <div class="board-title">
+                    <span><i class="fa-solid fa-code"></i> Tu Código (En vivo)</span>
+                </div>
+                <div id="sandbox-layout" class="sandbox-layout"></div>
+            </div>
+        </div>
+
+        <div class="control-panel">
+            <div class="level-info">
+                <h2 id="level-title">Nivel 1</h2>
+                <p id="level-desc">Descripción...</p>
+            </div>
+
+            <div class="step-title">1. Elige tu paradigma:</div>
+            <div class="paradigm-selector">
+                <button class="btn-paradigm flex" onclick="selectParadigm('flex')">
+                    <i class="fa-solid fa-arrows-left-right"></i>
+                    Flexbox (1D)
+                </button>
+                <button class="btn-paradigm grid" onclick="selectParadigm('grid')">
+                    <i class="fa-solid fa-table-cells-large"></i>
+                    CSS Grid (2D)
+                </button>
+            </div>
+
+            <div id="options-area" class="options-container">
+                <div class="step-title">2. Aplica la magia CSS:</div>
+                <div id="buttons-container" style="display: flex; flex-direction: column; gap: 10px;">
+                    <!-- Botones -->
+                </div>
+                <button id="btn-validate" class="btn-validate" onclick="checkAnswer()" disabled>Validar Selección</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Message Modal -->
+    <div id="message-box">
+        <div class="message-content">
+            <i id="msg-icon" class="fa-solid fa-circle-check" style="color: var(--success);"></i>
+            <h3 id="msg-title">¡Correcto!</h3>
+            <p id="msg-text">Has dominado este layout.</p>
+            <button class="btn-next" onclick="nextLevel()">Siguiente Nivel</button>
+        </div>
+    </div>
+
+    <script>
+        // Data de los 10 Niveles
+        const levels = [
+            {
+                id: 1,
+                title: "Nivel 1: El Navbar Simple",
+                desc: "Separa el Logo (izquierda extrema) de los Enlaces (derecha extrema) en una sola fila (1D).",
+                itemsHTML: '<div class="item" style="padding:10px 20px; background:#f43f5e">Logo</div><div class="item" style="padding:10px 20px; background:#3b82f6">Enlaces</div>',
+                targetStyle: "display: flex; justify-content: space-between; align-items: center; height: 100%;",
+                startStyle: "display: block; height: 100%;",
+                correctParadigm: "flex",
+                correctCode: "justify-content: space-between;\nalign-items: center;",
+                options: [
+                    "justify-content: space-between;\nalign-items: center;",
+                    "grid-template-columns: 1fr 1fr;\nalign-items: end;",
+                    "justify-content: space-around;\nflex-direction: column;"
+                ],
+                explanation: "Flexbox es el rey de los Navbars. 'space-between' empuja el primer elemento al inicio y el último al final, sin importar el tamaño del contenedor."
+            },
+            {
+                id: 2,
+                title: "Nivel 2: La Galería Equitativa",
+                desc: "Seis fotos idénticas. Crea exactamente 3 columnas del mismo tamaño (2D) que ocupen todo el ancho, con espacios entre ellas.",
+                itemsHTML: Array(6).fill('<div class="item" style="height:70px; background:#8b5cf6"><i class="fa-regular fa-image"></i></div>').join(''),
+                targetStyle: "display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; height: 100%; align-content: start;",
+                startStyle: "display: block; height: 100%; align-content: start;",
+                correctParadigm: "grid",
+                correctCode: "grid-template-columns: repeat(3, 1fr);\ngap: 15px;",
+                options: [
+                    "flex-direction: row;\nflex-wrap: wrap;\ngap: 15px;",
+                    "grid-template-columns: repeat(3, 1fr);\ngap: 15px;",
+                    "grid-template-columns: 33% 33% 33%;\nmargin: 15px;"
+                ],
+                explanation: "Grid controla columnas estrictamente. 'repeat(3, 1fr)' crea 3 columnas matemáticas exactas. Si usaras Flexbox, no podrías garantizar columnas perfectas fácilmente."
+            },
+            {
+                id: 3,
+                title: "Nivel 3: El Centrado Absoluto",
+                desc: "El clásico dolor de cabeza CSS. Centra este único elemento perfectamente en el medio (Vertical y Horizontalmente).",
+                itemsHTML: '<div class="item" style="padding:30px; background:#10b981; font-size:1.5rem;">Héroe</div>',
+                targetStyle: "display: flex; justify-content: center; align-items: center; height: 100%;",
+                startStyle: "display: block; height: 100%;",
+                correctParadigm: "flex",
+                correctCode: "justify-content: center;\nalign-items: center;",
+                options: [
+                    "grid-column: 2; grid-row: 2;",
+                    "justify-content: center;\nalign-items: center;",
+                    "margin: 0 auto;\npadding-top: 50%;"
+                ],
+                explanation: "Para alinear elementos individuales en ambos ejes dentro de un contenedor, 'justify-content' (horizontal) y 'align-items' (vertical) de Flexbox son la fórmula mágica."
+            },
+            {
+                id: 4,
+                title: "Nivel 4: El Layout Asimétrico",
+                desc: "Estructura principal: Un Menú Lateral fijo (150px) y el Contenido Principal ocupando fluidamente el resto del espacio (2D).",
+                itemsHTML: '<div class="item" style="background:#f59e0b">Sidebar</div><div class="item" style="background:#0ea5e9">Contenido</div>',
+                targetStyle: "display: grid; grid-template-columns: 150px 1fr; gap: 15px; height: 100%;",
+                startStyle: "display: flex; flex-direction: column; gap: 15px; height: 100%;",
+                correctParadigm: "grid",
+                correctCode: "grid-template-columns: 150px 1fr;\ngap: 15px;",
+                options: [
+                    "grid-template-columns: 150px 1fr;\ngap: 15px;",
+                    "justify-content: space-between;\nwidth: 100%;",
+                    "grid-template-columns: 1fr 2fr;\ngap: 15px;"
+                ],
+                explanation: "Al usar '150px 1fr' le decimos al navegador exactamente cuánto mide el menú fijo, y que el resto fluya (1fr). Ideal para el esqueleto base."
+            },
+            {
+                id: 5,
+                title: "Nivel 5: Etiquetas que Envuelven",
+                desc: "Tienes una lista de etiquetas. Deben alinearse en fila, pero si se acaba el espacio, deben saltar automáticamente a la línea de abajo (Wrapping).",
+                itemsHTML: '<div class="item" style="padding:10px 20px; background:#a855f7; border-radius:20px">HTML</div><div class="item" style="padding:10px 20px; background:#a855f7; border-radius:20px">CSS</div><div class="item" style="padding:10px 20px; background:#a855f7; border-radius:20px">JS</div><div class="item" style="padding:10px 20px; background:#a855f7; border-radius:20px">React</div><div class="item" style="padding:10px 20px; background:#a855f7; border-radius:20px">Bootstrap</div><div class="item" style="padding:10px 20px; background:#a855f7; border-radius:20px">Node.js</div><div class="item" style="padding:10px 20px; background:#a855f7; border-radius:20px">Python</div><div class="item" style="padding:10px 20px; background:#a855f7; border-radius:20px">AWS</div><div class="item" style="padding:10px 20px; background:#a855f7; border-radius:20px">Git</div><div class="item" style="padding:10px 20px; background:#a855f7; border-radius:20px">SQL</div>',
+                targetStyle: "display: flex; flex-wrap: wrap; gap: 10px; height: 100%; align-content: flex-start;",
+                startStyle: "display: flex; gap: 10px; height: 100%; align-content: flex-start;",
+                correctParadigm: "flex",
+                correctCode: "flex-wrap: wrap;\ngap: 10px;",
+                options: [
+                    "flex-direction: column;\njustify-content: start;",
+                    "grid-template-columns: auto auto auto;",
+                    "flex-wrap: wrap;\ngap: 10px;"
+                ],
+                explanation: "Flexbox por defecto intenta meter todo en una sola línea (incluso encogiendo el contenido). 'flex-wrap: wrap' le permite romper filas de forma natural."
+            },
+            {
+                id: 6,
+                title: "Nivel 6: Apilamiento Vertical (Menú Móvil)",
+                desc: "En móvil, los botones no van en fila. Apílalos verticalmente uno debajo de otro y céntralos.",
+                itemsHTML: '<div class="item" style="padding:15px; background:#14b8a6; width:80%">Inicio</div><div class="item" style="padding:15px; background:#14b8a6; width:80%">Servicios</div><div class="item" style="padding:15px; background:#14b8a6; width:80%">Contacto</div>',
+                targetStyle: "display: flex; flex-direction: column; align-items: center; gap: 15px; height: 100%;",
+                startStyle: "display: flex; justify-content: center; gap: 15px; height: 100%;",
+                correctParadigm: "flex",
+                correctCode: "flex-direction: column;\nalign-items: center;\ngap: 15px;",
+                options: [
+                    "grid-template-rows: 1fr 1fr 1fr;\njustify-items: center;",
+                    "flex-direction: column;\nalign-items: center;\ngap: 15px;",
+                    "justify-content: center;\nflex-wrap: wrap;"
+                ],
+                explanation: "Cambiar el eje principal a 'column' es la técnica número uno para adaptar menús horizontales a diseños móviles en Flexbox."
+            },
+            {
+                id: 7,
+                title: "Nivel 7: Layout de Revista (3 Columnas)",
+                desc: "Crea 3 columnas asimétricas: Una lateral normal (1fr), un artículo central muy ancho (3fr), y otra lateral normal (1fr).",
+                itemsHTML: '<div class="item" style="background:#6366f1">Aside</div><div class="item" style="background:#8b5cf6">Articulo Gigante</div><div class="item" style="background:#d946ef">Aside</div>',
+                targetStyle: "display: grid; grid-template-columns: 1fr 3fr 1fr; gap: 15px; height: 100%;",
+                startStyle: "display: flex; gap: 15px; height: 100%;",
+                correctParadigm: "grid",
+                correctCode: "grid-template-columns: 1fr 3fr 1fr;\ngap: 15px;",
+                options: [
+                    "grid-template-columns: 1fr 3fr 1fr;\ngap: 15px;",
+                    "flex: 1 3 1;\njustify-content: space-between;",
+                    "grid-template-columns: 25% 50% 25%;\ngap: 15px;"
+                ],
+                explanation: "La unidad fr (fracción) es el superpoder de Grid. '1fr 3fr 1fr' divide el espacio en 5 partes, dándole 3 partes al centro de forma totalmente fluida."
+            },
+            {
+                id: 8,
+                title: "Nivel 8: Distribución Perfecta (Footer)",
+                desc: "Tienes 4 iconos de redes sociales. Reparte el espacio de manera que haya la misma distancia exacta entre ellos y en los bordes.",
+                itemsHTML: Array(4).fill('<div class="item" style="width:60px; height:60px; border-radius:50%; background:#f59e0b; font-size:1.5rem;"><i class="fa-solid fa-star"></i></div>').join(''),
+                targetStyle: "display: flex; justify-content: space-evenly; align-items: center; height: 100%;",
+                startStyle: "display: block; height: 100%;",
+                correctParadigm: "flex",
+                correctCode: "justify-content: space-evenly;\nalign-items: center;",
+                options: [
+                    "justify-content: space-between;\nalign-items: center;",
+                    "justify-content: space-evenly;\nalign-items: center;",
+                    "grid-template-columns: repeat(4, 1fr);\nplace-items: center;"
+                ],
+                explanation: "Mientras 'space-between' empuja los extremos a los bordes, 'space-evenly' asegura que la separación en los bordes sea idéntica a la separación entre elementos."
+            },
+            {
+                id: 9,
+                title: "Nivel 9: El Truco Auto-Responsive",
+                desc: "Magia pura. Crea una grilla que genere tantas columnas de mínimo 100px como quepan en la pantalla. ¡Responsive sin Media Queries!",
+                itemsHTML: Array(7).fill('<div class="item" style="height:60px; background:#ec4899">Div</div>').join(''),
+                targetStyle: "display: grid; grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); gap: 10px; height: 100%; align-content: start;",
+                startStyle: "display: block; height: 100%; align-content: start;",
+                correctParadigm: "grid",
+                correctCode: "grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));\ngap: 10px;",
+                options: [
+                    "grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));\ngap: 10px;",
+                    "flex-wrap: wrap;\nmin-width: 100px;",
+                    "grid-template-columns: 100px auto;\ngap: 10px;"
+                ],
+                explanation: "Este es el snippet más valioso de CSS Grid. 'auto-fit' y 'minmax' ajustan los elementos matemáticamente según el tamaño de la pantalla."
+            },
+            {
+                id: 10,
+                title: "Nivel 10: Simulando Bootstrap (12 Columnas)",
+                desc: "El corazón de Bootstrap. Configura un contenedor para tener exactamente 12 columnas proporcionales.",
+                itemsHTML: Array(12).fill('<div class="item" style="background:#3b82f6; font-size:0.8rem;">Col</div>').join(''),
+                targetStyle: "display: grid; grid-template-columns: repeat(12, 1fr); gap: 5px; height: 100%;",
+                startStyle: "display: flex; gap: 5px; height: 100%;",
+                correctParadigm: "grid",
+                correctCode: "grid-template-columns: repeat(12, 1fr);\ngap: 5px;",
+                options: [
+                    "grid-template-columns: 12fr;\ngap: 5px;",
+                    "grid-template-columns: repeat(12, 1fr);\ngap: 5px;",
+                    "flex-direction: row;\nwidth: 8.33%;"
+                ],
+                explanation: "Cuando usas clases como 'col-md-6' en Bootstrap, por debajo el framework está interactuando con una grilla de 12 columnas. ¡Ahora sabes cómo se construye desde cero!"
+            }
+        ];
+
+        let currentLevelIndex = 0;
+        let score = 0;
+        let selectedParadigm = null;
+        let currentSelectedCode = null;
+
+        const targetLayout = document.getElementById('target-layout');
+        const sandboxLayout = document.getElementById('sandbox-layout');
+        const btnFlex = document.querySelector('.btn-paradigm.flex');
+        const btnGrid = document.querySelector('.btn-paradigm.grid');
+        const optionsArea = document.getElementById('options-area');
+        const buttonsContainer = document.getElementById('buttons-container');
+        const messageBox = document.getElementById('message-box');
+
+        function loadLevel() {
+            const level = levels[currentLevelIndex];
+            
+            // Actualizar UI
+            document.getElementById('current-level').innerText = `${level.id}/${levels.length}`;
+            document.getElementById('level-title').innerText = level.title;
+            document.getElementById('level-desc').innerText = level.desc;
+            
+            // Resetear estados
+            selectedParadigm = null;
+            currentSelectedCode = null;
+            btnFlex.classList.remove('selected');
+            btnGrid.classList.remove('selected');
+            optionsArea.classList.remove('visible');
+            document.getElementById('btn-validate').disabled = true;
+            sandboxLayout.style.cssText = level.startStyle;
+
+            // Cargar HTML
+            targetLayout.innerHTML = level.itemsHTML;
+            sandboxLayout.innerHTML = level.itemsHTML;
+
+            // Aplicar CSS Objetivo
+            targetLayout.style.cssText = level.targetStyle;
+        }
+
+        function selectParadigm(paradigm) {
+            selectedParadigm = paradigm;
+            currentSelectedCode = null;
+            document.getElementById('btn-validate').disabled = true;
+            
+            const level = levels[currentLevelIndex];
+
+            if(paradigm === 'flex') {
+                btnFlex.classList.add('selected');
+                btnGrid.classList.remove('selected');
+                sandboxLayout.style.cssText = level.startStyle + " display: flex; gap: 0;";
+            } else {
+                btnGrid.classList.add('selected');
+                btnFlex.classList.remove('selected');
+                sandboxLayout.style.cssText = level.startStyle + " display: grid;";
+            }
+
+            optionsArea.classList.add('visible');
+            renderOptions();
+        }
+
+        function renderOptions() {
+            const level = levels[currentLevelIndex];
+            buttonsContainer.innerHTML = '';
+            
+            // Mezclar opciones
+            const shuffledOptions = [...level.options].sort(() => Math.random() - 0.5);
+
+            shuffledOptions.forEach(opt => {
+                const btn = document.createElement('button');
+                btn.className = 'btn-option';
+                btn.innerHTML = opt.replace(/\n/g, '<br>'); // Reemplazar saltos de línea
+                btn.onclick = () => selectOption(opt, btn);
+                buttonsContainer.appendChild(btn);
+            });
+        }
+
+        function selectOption(opt, btnElement) {
+            currentSelectedCode = opt;
+            
+            // Remover selección previa
+            document.querySelectorAll('.btn-option').forEach(b => b.classList.remove('selected'));
+            
+            // Añadir selección actual
+            btnElement.classList.add('selected');
+            
+            // Previsualizar el layout
+            const level = levels[currentLevelIndex];
+            let previewStyle = level.startStyle; 
+            
+            if (selectedParadigm === 'flex') {
+                previewStyle += " display: flex; gap: 0;";
+            } else if (selectedParadigm === 'grid') {
+                previewStyle += " display: grid;";
+            }
+            
+            // Aplicar el código CSS seleccionado para que el usuario vea el resultado antes de validar
+            previewStyle += " " + opt;
+            sandboxLayout.style.cssText = previewStyle;
+
+            // Habilitar botón de validar
+            document.getElementById('btn-validate').disabled = false;
+        }
+
+        function checkAnswer() {
+            if (!currentSelectedCode) return;
+            const level = levels[currentLevelIndex];
+            
+            if (selectedParadigm === level.correctParadigm && currentSelectedCode === level.correctCode) {
+                // Acierto
+                score += 100;
+                document.getElementById('score').innerText = score;
+                sandboxLayout.style.cssText = level.targetStyle; // Magia visual final
+                showMessage(true, "¡Código Limpio!", level.explanation);
+            } else {
+                // Error
+                score = Math.max(0, score - 20); 
+                document.getElementById('score').innerText = score;
+                showMessage(false, "Sintaxis Incorrecta", "El layout se ha roto. Recuerda la regla de oro: ¿Es 1D (alineación simple) o 2D (estructura estricta)?");
+            }
+        }
+
+        function showMessage(isSuccess, title, text) {
+            const icon = document.getElementById('msg-icon');
+            icon.className = isSuccess ? "fa-solid fa-circle-check" : "fa-solid fa-triangle-exclamation";
+            icon.style.color = isSuccess ? "var(--success)" : "var(--error)";
+            
+            document.getElementById('msg-title').innerText = title;
+            document.getElementById('msg-title').style.color = isSuccess ? "var(--success)" : "var(--error)";
+            document.getElementById('msg-text').innerText = text;
+            
+            const btn = document.querySelector('.btn-next');
+            if(isSuccess) {
+                btn.innerText = (currentLevelIndex === levels.length - 1) ? "Finalizar Taller" : "Siguiente Nivel";
+                btn.onclick = nextLevel;
+            } else {
+                btn.innerText = "Reintentar";
+                btn.onclick = () => {
+                    messageBox.classList.remove('visible');
+                    // Limpiar selección para que vuelvan a intentar
+                    currentSelectedCode = null;
+                    document.getElementById('btn-validate').disabled = true;
+                    document.querySelectorAll('.btn-option').forEach(b => b.classList.remove('selected'));
+                    
+                    // Restaurar previsualización al inicio del paradigma
+                    const level = levels[currentLevelIndex];
+                    let retryStyle = level.startStyle;
+                    if(selectedParadigm === 'flex') {
+                        retryStyle += " display: flex; gap: 0;";
+                    } else if(selectedParadigm === 'grid') {
+                        retryStyle += " display: grid;";
+                    }
+                    sandboxLayout.style.cssText = retryStyle;
+                };
+            }
+
+            messageBox.classList.add('visible');
+        }
+
+        function nextLevel() {
+            messageBox.classList.remove('visible');
+            currentLevelIndex++;
+            
+            if (currentLevelIndex < levels.length) {
+                setTimeout(loadLevel, 300);
+            } else {
+                // Victoria Final
+                document.getElementById('msg-icon').className = "fa-solid fa-trophy";
+                document.getElementById('msg-icon').style.color = "var(--primary)";
+                document.getElementById('msg-title').innerText = "¡Arquitecto Web Experto!";
+                document.getElementById('msg-title').style.color = "var(--primary)";
+                document.getElementById('msg-text').innerText = `Puntuación Final: ${score}.\n¡Felicidades! Tienes las bases sólidas para maquetar cualquier diseño moderno y estás 100% preparado para entrar a Bootstrap.`;
+                
+                const btn = document.querySelector('.btn-next');
+                btn.innerText = "Reiniciar Juego";
+                btn.onclick = restartGame;
+                btn.style.display = 'inline-block';
+                
+                messageBox.classList.add('visible');
+            }
+        }
+
+        function restartGame() {
+            messageBox.classList.remove('visible');
+            currentLevelIndex = 0;
+            score = 0;
+            document.getElementById('score').innerText = score;
+            setTimeout(loadLevel, 300);
+        }
+
+        // Iniciar el juego
+        loadLevel();
+
+    </script>
+</body>
+</html>
